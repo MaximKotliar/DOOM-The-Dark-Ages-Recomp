@@ -1,0 +1,183 @@
+# Guest instructions replaced by C: "address C code" per line, using C.<register> names.
+# Example: make an instruction load a different constant
+# 140001234 C.rbx = 0x140567890ull;
+# ---- command buffers on Metal (src/render/rn_frame.m): each engine command buffer records into a Metal command
+# buffer from its begin to its end; its submit commits what was closed and signals the submit's semaphores and fence.
+# Each line replaces the call into vulkan-1.dll at that address. ----
+# the frame (render contexts)
+140b72922 { extern void rn_cmd_open(uint64_t); rn_cmd_open(R_rcx); R_rax = 0; }    # F_140b72890 vkBeginCommandBuffer
+140b785b3 { extern void rn_cmd_open(uint64_t); rn_cmd_open(R_rcx); R_rax = 0; }    # F_140b783e0 vkBeginCommandBuffer
+140bc2a10 { extern void rn_cmd_open(uint64_t); rn_cmd_open(R_rcx); R_rax = 0; }    # F_140bc2810 vkBeginCommandBuffer
+140b70aad { extern void rn_cmd_close(uint64_t); rn_cmd_close(R_rcx); R_rax = 0; }  # F_140b70900 vkEndCommandBuffer
+140bc2a66 { extern void rn_cmd_close(uint64_t); rn_cmd_close(R_rcx); R_rax = 0; }  # F_140bc2810 vkEndCommandBuffer
+140b79976 { extern uint64_t rn_engine_submit_frame(uint32_t, uint64_t, uint64_t); R_rax = rn_engine_submit_frame((uint32_t)R_rdx, R_r8, R_r9); }   # F_140b78c60 vkQueueSubmit: the frame's own (rn_frame.m counts frames in flight by it)
+140c9f732 { extern uint64_t rn_engine_submit(uint32_t, uint64_t, uint64_t); R_rax = rn_engine_submit((uint32_t)R_rdx, R_r8, R_r9); }   # F_140c9f530 vkQueueSubmit
+# the transfer ring's submit (its executor, 140cb1270, is native: src/render/rn_upload.m)
+140cb01e8 { extern uint64_t rn_engine_submit(uint32_t, uint64_t, uint64_t); R_rax = rn_engine_submit((uint32_t)R_rdx, R_r8, R_r9); }   # vkQueueSubmit
+# the image streamer (staging buffers -> textures, F_140cf51b0 begin, F_140cf56f0 end + submit)
+140cf52bd { extern void rn_cmd_open(uint64_t); rn_cmd_open(R_rcx); R_rax = 0; }    # F_140cf51b0 vkBeginCommandBuffer
+140cf575b { extern void rn_cmd_close(uint64_t); rn_cmd_close(R_rcx); R_rax = 0; }  # F_140cf56f0 vkEndCommandBuffer
+140cf5843 { extern uint64_t rn_engine_submit(uint32_t, uint64_t, uint64_t); R_rax = rn_engine_submit((uint32_t)R_rdx, R_r8, R_r9); }   # F_140cf56f0 vkQueueSubmit
+# the same three with a transfer-only queue family (rn_device.m reports one): the streamer's other branch
+# (F_140cf51b0 begin, F_140cf5430 end + submit) and the second transfer ring's submit (F_140cb02f0)
+140cf52f0 { extern void rn_cmd_open(uint64_t); rn_cmd_open(R_rcx); R_rax = 0; }    # F_140cf51b0 vkBeginCommandBuffer
+140cf54c3 { extern void rn_cmd_close(uint64_t); rn_cmd_close(R_rcx); R_rax = 0; }  # F_140cf5430 vkEndCommandBuffer
+140cf568d { extern uint64_t rn_engine_submit(uint32_t, uint64_t, uint64_t); R_rax = rn_engine_submit((uint32_t)R_rdx, R_r8, R_r9); }   # F_140cf5430 vkQueueSubmit
+140cb0768 { extern uint64_t rn_engine_submit(uint32_t, uint64_t, uint64_t); R_rax = rn_engine_submit((uint32_t)R_rdx, R_r8, R_r9); }   # F_140cb02f0 vkQueueSubmit
+# the call sites left, from the static audit of every call into vulkan-1.dll (a site that is not rewritten is dropped work)
+140cf52d2 { extern void rn_cmd_open(uint64_t); rn_cmd_open(R_rcx); R_rax = 0; }    # F_140cf51b0 vkBeginCommandBuffer (third branch)
+140cf5563 { extern void rn_cmd_close(uint64_t); rn_cmd_close(R_rcx); R_rax = 0; }  # F_140cf5430 vkEndCommandBuffer
+140b26a5e { extern void rn_cmd_open(uint64_t); rn_cmd_open(R_rcx); R_rax = 0; }    # F_140b267a0 vkBeginCommandBuffer
+140b26b82 { extern void rn_cmd_open(uint64_t); rn_cmd_open(R_rcx); R_rax = 0; }    # F_140b26ac0 vkBeginCommandBuffer
+140b26aaa { extern void rn_cmd_close(uint64_t); rn_cmd_close(R_rcx); C.rax = 0; C.rsp += 8; return; }  # F_140b26aa0 vkEndCommandBuffer: a tail jump (the return address is popped here)
+140b78784 { extern uint64_t rn_engine_submit(uint32_t, uint64_t, uint64_t); R_rax = rn_engine_submit((uint32_t)R_rdx, R_r8, R_r9); }   # F_140b78600 vkQueueSubmit
+140b793b1 { extern uint64_t rn_engine_submit(uint32_t, uint64_t, uint64_t); R_rax = rn_engine_submit((uint32_t)R_rdx, R_r8, R_r9); }   # F_140b78c60 vkQueueSubmit (second branch)
+140c9f918 { extern uint64_t rn_engine_submit(uint32_t, uint64_t, uint64_t); R_rax = rn_engine_submit((uint32_t)R_rdx, R_r8, R_r9); }   # F_140c9f800 vkQueueSubmit
+# buffer clears (src/render/rn_copy.m)
+140ba64dc { extern void rn_fill_buffer(uint64_t, uint64_t, uint64_t, uint64_t, uint32_t); rn_fill_buffer(R_rcx, R_rdx, R_r8, R_r9, rd32(R_rsp + 0x20)); }   # F_140ba6440 vkCmdFillBuffer
+140ba6500 { extern void rn_fill_buffer(uint64_t, uint64_t, uint64_t, uint64_t, uint32_t); rn_fill_buffer(R_rcx, R_rdx, R_r8, R_r9, rd32(R_rsp + 0x20)); }
+140ba6524 { extern void rn_fill_buffer(uint64_t, uint64_t, uint64_t, uint64_t, uint32_t); rn_fill_buffer(R_rcx, R_rdx, R_r8, R_r9, rd32(R_rsp + 0x20)); }
+140ba6548 { extern void rn_fill_buffer(uint64_t, uint64_t, uint64_t, uint64_t, uint32_t); rn_fill_buffer(R_rcx, R_rdx, R_r8, R_r9, rd32(R_rsp + 0x20)); }
+140ba657f { extern void rn_fill_buffer(uint64_t, uint64_t, uint64_t, uint64_t, uint32_t); rn_fill_buffer(R_rcx, R_rdx, R_r8, R_r9, rd32(R_rsp + 0x20)); }
+140cf5bdd { extern void rn_copy_buffer(uint64_t, uint64_t, uint64_t, uint32_t, uint64_t); rn_copy_buffer(R_rcx, R_rdx, R_r8, (uint32_t)R_r9, rd64(R_rsp + 0x20)); R_rax = 0; }   # F_140cf5b60 vkCmdCopyBuffer
+140cf5cf1 { extern void rn_copy_buffer_to_image(uint64_t, uint64_t, uint64_t, uint32_t, uint64_t); rn_copy_buffer_to_image(R_rcx, R_rdx, R_r8, rd32(R_rsp + 0x20), rd64(R_rsp + 0x28)); R_rax = 0; }   # F_140cf5c10 vkCmdCopyBufferToImage
+140cf48d3 { extern void rn_copy_image(uint64_t, uint64_t, uint64_t, uint32_t, uint64_t); rn_copy_image(R_rcx, R_rdx, R_r9, rd32(R_rsp + 0x28), rd64(R_rsp + 0x30)); R_rax = 0; }   # F_140cf4790 vkCmdCopyImage
+# copies in the frame's command buffers (src/render/rn_copy.m)
+140b704f1 { extern void rn_copy_buffer(uint64_t, uint64_t, uint64_t, uint32_t, uint64_t); rn_copy_buffer(R_rcx, R_rdx, R_r8, (uint32_t)R_r9, rd64(R_rsp + 0x20)); R_rax = 0; }   # F_140b70440 vkCmdCopyBuffer
+140c0df94 { extern void rn_copy_image(uint64_t, uint64_t, uint64_t, uint32_t, uint64_t); rn_copy_image(R_rcx, R_rdx, R_r9, rd32(R_rsp + 0x28), rd64(R_rsp + 0x30)); R_rax = 0; }   # F_140c0dd90 vkCmdCopyImage
+140b6ca0a { extern void rn_pipeline_create(uint32_t, uint64_t, uint64_t); rn_pipeline_create((uint32_t)R_r8, R_r9, rd64(R_rsp + 0x28)); R_rax = 0; }  // vkCreateGraphicsPipelines (F_140b6c460) -> Metal render pipelines
+140b6c38a { extern void rn_compute_create_n(uint32_t, uint64_t, uint64_t); rn_compute_create_n((uint32_t)R_r8, R_r9, rd64(R_rsp + 0x28)); R_rax = 0; }  // vkCreateComputePipelines (F_140b6c230) -> Metal compute pipelines
+# ---- draws, dispatches and dynamic rendering on Metal (src/render/rn_draw.m, rn_pass.m) ----
+140b745d4 { extern void rn_begin_rendering(uint64_t, uint64_t); rn_begin_rendering(R_rcx, R_rdx); }   # F_140b74340 vkCmdBeginRendering: Metal render pass
+140b6ad08 { extern void rn_draw_indexed(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t); rn_draw_indexed(R_rbx, R_r14, R_r13, R_rbp, R_rsp, R_rsi & 0xffffffff); }   # draw body 140b6a55f: vkCmdDrawIndexed
+140b6e3cf { extern void rn_dispatch(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t); rn_dispatch(R_rbx, R_r12, R_r15, R_rbp, R_r13); }   # dispatch body 140b6e30d: vkCmdDispatchIndirect
+140b6e3e2 { extern void rn_dispatch(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t); rn_dispatch(R_rbx, R_r12, R_r15, R_rbp, 0); }   # dispatch body 140b6e30d: vkCmdDispatch
+140b6df9d { extern void rn_end_rendering(uint64_t); rn_end_rendering(R_rcx); }   # vkCmdEndRendering: the Metal render pass ends
+140b708e5 { extern void rn_end_rendering(uint64_t); rn_end_rendering(R_rcx); }   # vkCmdEndRendering: the Metal render pass ends
+140b7097f { extern void rn_end_rendering(uint64_t); rn_end_rendering(R_rcx); }   # vkCmdEndRendering: the Metal render pass ends
+140b71f7a { extern void rn_end_rendering(uint64_t); rn_end_rendering(R_rcx); }   # vkCmdEndRendering: the Metal render pass ends
+140b743c3 { extern void rn_end_rendering(uint64_t); rn_end_rendering(R_rcx); }   # vkCmdEndRendering: the Metal render pass ends
+140b75ee0 { extern void rn_end_rendering(uint64_t); rn_end_rendering(R_rcx); }   # vkCmdEndRendering: the Metal render pass ends
+140b702a9 { extern void rn_clear_depth_rect(uint64_t, uint64_t, uint32_t); rn_clear_depth_rect(R_rdi, R_rbx, rd32(R_rsp + 0x60)); }   # F_140b70200 vkCmdClearAttachments: depth rectangle clear in the open pass
+140b692e8 { extern void rn_draw_indexed_multi(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t); rn_draw_indexed_multi(R_rbx, R_rsi - 0x6c, R_rbp, R_rsp, R_r12 & 0xffffffff); }   # multi-draw body 140b68c39: vkCmdDrawIndexed per record
+140b6a47f { extern void rn_draw_indexed_indirect(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint32_t); rn_draw_indexed_indirect(R_rbx, R_r13, R_r15, R_rbp, R_rsp, R_r14 & 0xffffffff, 0); }   # indirect body 140b69dee: vkCmdDrawIndexedIndirect
+140b6a45a { extern void rn_draw_indexed_indirect(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint32_t); rn_draw_indexed_indirect(R_rbx, R_r13, R_r15, R_rbp, R_rsp, R_r14 & 0xffffffff, 1); }   # indirect body 140b69dee: vkCmdDrawIndexedIndirectCount
+140b69bdd { extern void rn_draw_indexed_indirect2(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint32_t); rn_draw_indexed_indirect2(R_rbx, R_r13, R_r12, R_rbp, R_rsp, R_r14 & 0xffffffff, 0); }   # second indirect draw body: vkCmdDrawIndexedIndirect
+140b69bc2 { extern void rn_draw_indexed_indirect2(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint32_t); rn_draw_indexed_indirect2(R_rbx, R_r13, R_r12, R_rbp, R_rsp, R_r14 & 0xffffffff, 1); }   # second indirect draw body: vkCmdDrawIndexedIndirectCount
+140b70480 { extern void rn_end_rendering(uint64_t); rn_end_rendering(R_rcx); }   # F_140b70440 vkCmdEndRendering
+# ---- window ----
+140d66846 { R_rax = 0; }   # F_140d664d0 (window procedure): fullscreen window lost focus -> ShowWindow(SW_MINIMIZE). Not on macOS: a minimized window has no size, so the swap chain is never made (140c9f97f) and nothing is presented
+# ---- swap chain (src/render/rn_swap.m): acquire / present at the engine's call sites ----
+140c9f158 { extern uint64_t rn_swapchain_acquire(uint64_t, uint64_t, uint64_t, uint64_t); R_rax = rn_swapchain_acquire(R_rdx, R_r9, rd64(R_rsp + 0x20), rd64(R_rsp + 0x28)); }   # vkAcquireNextImageKHR
+140c9f18b { extern uint64_t rn_swapchain_acquire(uint64_t, uint64_t, uint64_t, uint64_t); R_rax = rn_swapchain_acquire(R_rdx, R_r9, rd64(R_rsp + 0x20), rd64(R_rsp + 0x28)); }   # vkAcquireNextImageKHR (loaded entry)
+140c9f1ad { extern uint64_t rn_swapchain_acquire(uint64_t, uint64_t, uint64_t, uint64_t); R_rax = rn_swapchain_acquire(R_rdx, R_r9, rd64(R_rsp + 0x20), rd64(R_rsp + 0x28)); }   # vkAcquireNextImageKHR (import)
+140c9f698 { extern uint64_t rn_swapchain_present(uint64_t, uint64_t); R_rax = rn_swapchain_present(R_rcx, R_rdx); }   # vkQueuePresentKHR (loaded entry)
+140c9f6dc { extern uint64_t rn_swapchain_present(uint64_t, uint64_t); R_rax = rn_swapchain_present(R_rcx, R_rdx); }   # vkQueuePresentKHR (import)
+142c7bbd8 { extern int rn_sync_latest(void); if (rn_sync_latest() && rd8(R_rax + 0x20) == 0) R_rdx = (uint32_t)R_r9; }   # F_142c7bb20 (per-frame GPU readback): cmove edx, r9d. It waits for the frame just submitted (value n) unless [info+0x20] is set (then n-1); it handles being up to 2 frames behind, so it waits for n-1 here and the CPU's next frame overlaps the GPU's current one (rn_frame.m)
+# ---- variable-rate compute shading: the only place that reads r_VRCSEnabled (cvar 149a14f90, its value at +8) ----
+140c57863 { extern uint32_t rn_vrcs(uint32_t); R_rdx = (R_rdx & ~0xFFull) | (uint8_t)rn_vrcs(rd32(rd64(0x149a14f90ull) + 8)); }   # F_140c57810 setne dl (src/render/rn_debug.m)
+# ---- optional console graphics settings (RT_RN_SERIES_S, RT_RN_SERIES_X, RT_RN_PS5, RT_RN_PS5_PRO; off by default:
+# src/render/rn_console.c) ----
+14213ba8a { extern void rn_console_apply(CPU *); c->rsp = R_rsp; rn_console_apply(c); R_rcx = R_rsp + 0x20; }   # F_14213b710 lea rcx,[rsp+0x20]: after the command line is read
+14214d5aa { extern uint64_t rn_console_value(uint64_t, uint64_t); R_rdi = rn_console_value(R_rcx, R_rdx); }   # F_14214d5a0 mov rdi,rdx: every setting change
+# ---- the video settings menu (src/menu.c) ----
+# the exit of 140491c00 (a string decl's text -> *out): rsi = the decl, rdi = out
+140491f98 { extern void menu_text(CPU *, uint64_t, uint64_t); c->rsp = R_rsp; menu_text(c, R_rsi, R_rdi); } R_rax = R_rdi;   # mov rax, rdi
+# the upscaler list's option filter (141f796b0): rax = an option's r_antialiasing value; 5 was left out, FSR (3) and XeSS (4) too
+141f7978a zf = (R_rax == 5 || R_rax == 3 || R_rax == 4);   # cmp rax, 5
+# in the same filter: DLSS (2) was offered only when the renderer says it is an NVIDIA GPU's; here it is MetalFX's
+141f79782 zf = 1;   # cmp rbp, 1
+# "Present From Compute" (r_presentFromAsync): the engine's queues are one Metal queue here and the present ignores
+# which queue it is asked on, so the option changes nothing. A video page update (F_141c56690) greys it out and sets
+# it to 0 when F_140c2c7f0 (the byte 144a86d58: "the compute queue can present") says no; it is asked only there.
+# The byte itself stays set: the swap chain setup (F_140b166f0) fails without it. That update does not run for the
+# page the player sees, so the item is also greyed out where the page makes it (F_141c59ac0, right after its init
+# call). src/menu.c also holds the value at 0.
+141c572dc { R_rax = 0; }   # call F_140c2c7f0
+141c5b9f2 { extern void menu_async_present_off(CPU *, uint64_t); c->rsp = R_rsp; menu_async_present_off(c, rd64(R_rsi + 0x370)); } R_rcx = rd64(R_rsi + 0x370);   # mov rcx, [rsi+0x370]
+# F_141c1feb0 (item, state) sets a menu item's state (5: the "disabled" look) and shows it on its widget, which the
+# item does not have yet when the page makes it; the state set then is replaced later. src/menu.c holds that one
+# item at 5 whenever its state is set.
+141c1feb0 { extern uint64_t menu_item_state(uint64_t, uint64_t); R_rdx = menu_item_state(R_rcx, R_rdx); } R_rax = rd64(R_rcx);   # mov rax, [rcx]
+# ---- path tracing: off until its denoiser (NVIDIA NRD, through nri.dll) works. Switching it on sets up NRI, whose
+# calls are not implemented: the game then calls a null pointer and aborts. The engine's "path tracing supported" flag
+# (byte 144a86e69, set once at startup) is what the graphics menu's check (idUICommand_CheckIfPlatformSupportsPathTracing)
+# and the renderer read, so with it clear the option is hidden and path tracing never starts. RT_RN_PATH_TRACING=1
+# leaves the engine's own value (to test the denoiser) ----
+140c2f482 { extern uint8_t rn_path_tracing(uint8_t); wr8(0x144a86e69ull, rn_path_tracing((uint8_t)R_r14)); }   # F_140c2ed30 mov [144a86e69], r14b (src/render/rn_console.c)
+# ---- NVIDIA Streamline -> MetalFX (src/render/rn_streamline.m): F_140c9b8a0 loads streamline\production\
+# sl.interposer.dll and looks up its functions; the module is ours and the lookups return native functions ----
+140c9b984 { R_rax = 1; }   # call F_140c9ea80: the interposer's signature check
+140c9b9a1 { extern uint64_t rn_sl_module(void); R_rax = rn_sl_module(); }   # call LoadLibraryW
+140c9b9d6 { extern uint64_t rn_sl_proc(uint64_t, uint64_t); R_rax = rn_sl_proc(R_rcx, R_rdx); }   # call GetProcAddress
+140c9ba0f { extern uint64_t rn_sl_proc(uint64_t, uint64_t); R_rax = rn_sl_proc(R_rcx, R_rdx); }   # call GetProcAddress
+140c9ba3b { extern uint64_t rn_sl_proc(uint64_t, uint64_t); R_rax = rn_sl_proc(R_rcx, R_rdx); }   # call GetProcAddress
+140c9ba67 { extern uint64_t rn_sl_proc(uint64_t, uint64_t); R_rax = rn_sl_proc(R_rcx, R_rdx); }   # call GetProcAddress
+140c9ba93 { extern uint64_t rn_sl_proc(uint64_t, uint64_t); R_rax = rn_sl_proc(R_rcx, R_rdx); }   # call GetProcAddress
+140c9babf { extern uint64_t rn_sl_proc(uint64_t, uint64_t); R_rax = rn_sl_proc(R_rcx, R_rdx); }   # call GetProcAddress
+140c9baeb { extern uint64_t rn_sl_proc(uint64_t, uint64_t); R_rax = rn_sl_proc(R_rcx, R_rdx); }   # call GetProcAddress
+140c9bb38 { extern uint64_t rn_sl_proc(uint64_t, uint64_t); R_rax = rn_sl_proc(R_rcx, R_rdx); }   # call GetProcAddress
+140c9bb85 { extern uint64_t rn_sl_proc(uint64_t, uint64_t); R_rax = rn_sl_proc(R_rcx, R_rdx); }   # call GetProcAddress
+140c9bbd2 { extern uint64_t rn_sl_proc(uint64_t, uint64_t); R_rax = rn_sl_proc(R_rcx, R_rdx); }   # call GetProcAddress
+140c9bc1f { extern uint64_t rn_sl_proc(uint64_t, uint64_t); R_rax = rn_sl_proc(R_rcx, R_rdx); }   # call GetProcAddress
+140c9bc6c { extern uint64_t rn_sl_proc(uint64_t, uint64_t); R_rax = rn_sl_proc(R_rcx, R_rdx); }   # call GetProcAddress
+140c9bcb9 { extern uint64_t rn_sl_proc(uint64_t, uint64_t); R_rax = rn_sl_proc(R_rcx, R_rdx); }   # call GetProcAddress
+140c9bd06 { extern uint64_t rn_sl_proc(uint64_t, uint64_t); R_rax = rn_sl_proc(R_rcx, R_rdx); }   # call GetProcAddress
+140c9bd53 { extern uint64_t rn_sl_proc(uint64_t, uint64_t); R_rax = rn_sl_proc(R_rcx, R_rdx); }   # call GetProcAddress
+140c9bda0 { extern uint64_t rn_sl_proc(uint64_t, uint64_t); R_rax = rn_sl_proc(R_rcx, R_rdx); }   # call GetProcAddress
+140c9bde5 { extern uint64_t rn_sl_proc(uint64_t, uint64_t); R_rax = rn_sl_proc(R_rcx, R_rdx); }   # call GetProcAddress
+# F_140c333a0 turns Streamline off again when the GPU is not NVIDIA's and r_streamlineRestrictVendors is set (its
+# default): kept on while our Streamline runs on MetalFX
+140c336cd { extern int rn_sl_active(void); if (!zf && !rn_sl_active()) R_rcx = (uint32_t)R_rbx; else R_rcx = (uint32_t)R_rcx; }   # cmovne ecx, ebx
+# F_140c30300 checks the device has the extra queues Streamline asks for: (async compute queues - 1) >= required. That
+# family is only picked on NVIDIA and AMD, so here the count is 0 and the check fails even though MetalFX asks for none
+140c305c2 { extern int rn_sl_active(void); if (!rn_sl_active()) R_rbx = (uint32_t)(R_rbx - 1); }   # dec ebx
+# F_140c98310 (after the device is made) takes the interposer's Vulkan entry points
+140c984d1 { extern uint64_t rn_sl_proc(uint64_t, uint64_t); R_rax = rn_sl_proc(R_rcx, R_rdx); }   # call GetProcAddress (vkGetDeviceProcAddr)
+140c984e8 { extern uint64_t rn_sl_proc(uint64_t, uint64_t); R_rax = rn_sl_proc(R_rcx, R_rdx); }   # call GetProcAddress (vkGetInstanceProcAddr)
+# F_140c9f800 (each frame) loads or unloads frame generation when F_140c99610 (wanted) differs from what is loaded;
+# RT_SL_LOG=1 logs what it is decided from
+140c9f96a { extern void rn_sl_fg_probe(uint64_t, uint64_t); uint8_t m = rd8(R_rdi + 0x170); rn_sl_fg_probe(R_rax & 0xff, m); zf = m == (uint8_t)R_rax; }   # cmp [rdi+170h], al
+# ---- the performance overlay names what runs here (src/render/rn_overlay.m, src/menu.c's names) ----
+# F_1404aedfe: "Vulkan engine 1.4.304.1" (the Vulkan SDK the game was built with) -> the macOS version and build;
+# "Vulkan driver <api version>" -> the Metal version the GPU supports
+1404af778 { extern const char *rn_overlay_os(void); R_rax = (uint64_t)(uintptr_t)rn_overlay_os(); }   # lea rax, "1.4.304.1"
+1404af78e R_rax = (uint64_t)(uintptr_t)"%s";   # lea rax, "Vulkan engine %s"
+1404af7c2 { extern const char *rn_overlay_api(void); R_rax = (uint64_t)(uintptr_t)rn_overlay_api(); }   # lea rax, "Vulkan driver %s"
+# the system info (F_140891840) keeps the API's name as "Vulkan <api version>"
+1408919e5 { extern const char *rn_overlay_api(void); R_rdx = (uint64_t)(uintptr_t)rn_overlay_api(); }   # lea rdx, "Vulkan %s"
+# the upscaler line (F_140c98070): "DLSS SR <mode>" -> "MetalFX <mode>", DLAA -> Native AA (as the menu)
+140c980a5 R_rdx = (uint64_t)(uintptr_t)"MetalFX ";   # lea rdx, "DLSS "
+140c9810c R_rdx = (uint64_t)(uintptr_t)"";   # lea rdx, "SR "
+140c9818f R_rdx = (uint64_t)(uintptr_t)"Native AA";   # lea rdx, "DLAA"
+# the frame generation line (F_1404aedfe): "Nvidia DLSS <factor>x, Presented <n>x" -> "MetalFX On, Presented <n>x"
+# (MetalFX makes one frame between two, so the factor is always 2: on); the presented count is passed first
+1404af6b1 R_rdx = (uint64_t)(uintptr_t)"MetalFX On, Presented %ix";   # lea rdx, "Nvidia DLSS %ix, Presented %ix"
+1404af6d7 R_r8 = (uint32_t)R_r9;   # inc r8d (the factor shown)
+# every interned string (0x1421bea10, rdx = the text): src/menu.c menu_intern (RT_UI_TEXT_LOG=1 logs NVIDIA's names)
+1421bea10 { extern uint64_t menu_intern(uint64_t); R_rdx = menu_intern(R_rdx); } wrs8((uint64_t)(R_rsp + 0x18ull), (uint8_t)R_r8);   # mov [rsp+18h], r8b
+# ---- the main menu's row conditions (src/menu.c "conditions") ----
+# idUICommand_CheckStreamlineFeatureSupported (F_141d4cfb0): rax = feature, r10 = comparison, r9 = value. NVIDIA Reflex
+# reads as unsupported to this menu check only (the mask itself is left alone: frame generation needs Reflex on).
+141d4d00b { extern uint64_t menu_streamline_mask(uint64_t, uint64_t, uint64_t, uint64_t); R_rax = menu_streamline_mask(R_rax, R_r10, R_r9, R_rsp); }   # movzx eax, word ptr [0x149a1cd9c]
+# idUICommand_CheckCvarBool (F_141d4b7a0) and idUICommand_CheckSettingBool (F_141d4ca40): logged with RT_UI_TEXT_LOG=1
+141d4b7cd { extern void menu_check_cvar(uint64_t, uint64_t, uint64_t); menu_check_cvar(rd64(R_rax), rd8(R_rcx + 0x150), rds64(R_rsp + 0x28)); } R_rax = rd64(R_rax);   # mov rax, [rax]
+141d4ca79 { extern void menu_check_setting(uint64_t, uint64_t, uint64_t); menu_check_setting(R_r9, rd8(R_rcx + 0x150), rds64(R_rsp + 0x38)); } R_rsi = rd64(R_r9 + 0xe0);   # mov rsi, [r9+0xe0]
+# idUIWidget_Setting's enabled-state update (vtable slot 18, F_141eb4490): a row whose model has no isEnabled command
+# (model +0x178 == 0, rcx = model) is enabled (je 141eb4668); Present From Compute's row, which has none, takes the
+# disabled path (141eb46a8, as when the command says no) instead (src/menu.c menu_row_enabled)
+141eb4643 { extern uint64_t menu_row_enabled(uint64_t); if (zf && !menu_row_enabled(R_rcx)) goto L_141eb46a8; } if (zf) goto L_141eb4668;   # je 141eb4668
+# The row's style (F_141eadd10): isVisible (model +0xd0), then isEnabled (model +0x168) through F_141d3c490, which
+# answers 1 for a row without a command; on 0 the row gets the disabled (greyed) style. The model is [[rsp+0x48]+8].
+# Present From Compute's row answers 0 here (src/menu.c menu_row_enabled)
+141eadd93 { extern uint64_t menu_row_style(uint64_t, uint64_t); R_rax = menu_row_style(rd64(rds64(R_rsp + 0x48) + 8), R_rax); } R_rcx = 0xffffffffull;   # mov ecx, 0xffffffff
+# The same handler then gives the row's control (rsi+0x258: the radio buttons, the dropdown) the "disabled" state only if
+# the row already has the DISABLED flag (141d37820(row, 2)); the row itself gets its state after that (141eb4768), so a
+# row disabled on this pass greys its control only on a later pass. Present From Compute's row greys it on the first
+# (the model is [[rbp-0x60]+8], as above)
+141eb4723 { extern uint64_t menu_row_enabled(uint64_t); uint64_t ref = rds64(R_rbp - 0x60); if (zf && ref && !menu_row_enabled(rd64(ref + 8))) goto L_141eb474c; } if (!zf) goto L_141eb474c;   # jne 141eb474c
+# rbx = the row's control: src/menu.c keeps Present From Compute's (menu_row_control) for the toggle's own state below
+141eb4753 { extern void menu_row_control(uint64_t, uint64_t); menu_row_control(rds64(R_rbp - 0x60), R_rbx); } R_r8 = 0; cf = 0; of = 0; zf = 1; sf = 0; pr = 0;   # xor r8d, r8d
+# The toggle control's own state (F_141dcc710, rdi = control): its model's isEnabled (+0x4e0) through F_141d3c490;
+# 0 gives the disabled state. Present From Compute's control (src/menu.c menu_row_control) answers 0 here
+141dcc7a3 { extern uint64_t menu_control_enabled(uint64_t); } if (!zf && menu_control_enabled(R_rdi)) goto L_141dcc7b6;   # jne 141dcc7b6

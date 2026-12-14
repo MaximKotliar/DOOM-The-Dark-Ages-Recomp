@@ -1,0 +1,13 @@
+# Guest functions replaced by native C (runtime/native.c or your own files): "address name" per line.
+# The translated original is kept, and RT_NATIVE_OFF=all (or a list of addresses) switches back to it.
+# Example (the MSVC CRT's memmove, if found at this address):
+# 140001000 N_memmove
+# ---- the MSVC CRT, statically linked (framework/win64/runtime/native.c) ----
+143289930 N_memset    # memset(dst, byte, size): 0x01010101... fill, 16-byte path above 0xf
+143289cf0 N_memmove   # memcpy (MSVC's handles overlap, so it is memmove)
+140cb1270 rn_transfer_run   # the transfer ring's executor: ops -> one Metal blit encoder (src/render/rn_upload.m)
+140b44500 rn_shader_create   # a render program stage's shader module: the SPIR-V kept for Metal (src/render/rn_shader.m)
+140b49820 rn_set_write   # fills a descriptor set and its constants from a draw's parameters (src/render/rn_descriptor.m)
+# ---- the shadow setup's maths (src/cull.c) ----
+14217fe50 N_mat4_mul     # 4x4 matrix multiply
+14217eb10 N_box_planes   # which of 6 clip planes a box is outside of

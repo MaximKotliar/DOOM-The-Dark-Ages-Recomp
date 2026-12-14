@@ -1,0 +1,17 @@
+{
+  "name": "DOOMTheDarkAges-Recomp",
+  "target": "win64",
+  "game_folder": "DOOMTheDarkAges",
+  "game_file": "DOOMTheDarkAges.exe",
+  "env_prefix": "DOOMTHEDARKAGES",
+  "modules": [
+    {
+      "name": "nrd",
+      "file": "NRD.dll"
+    },
+    {
+      "name": "bink2w64",
+      "file": "bink2w64.dll"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+# Functions whose loads and stores go without x86's memory order (PLAIN_MEMORY in framework/win64/win64.mk).
+#
+# Oodle's unpacking loops. Each reads packed data and writes unpacked data through pointers its caller passes in: no
+# locks, no flags, no writes to globals, no indirect calls. The callers hand work to other threads, and they keep the
+# full order, so a finished block is still seen whole. Their accesses are byte-packed, which makes the ordered form
+# dear: it has to check each address and often fall back to a barrier.
+142d30de0   # Kraken: copy runs and matches
+142d313a0   # the same, with delta-coded literals
+142d4df60
+142d2c920
+142d4fdc0
+142d508a0
+140002560   # entropy decoding (bit reader)
+140003260   # entropy decoding (bit reader)
