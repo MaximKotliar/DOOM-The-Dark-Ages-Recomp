@@ -177,6 +177,9 @@ static bool present_threaded(CAMetalLayer *layer, id<MTLTexture> src) {
     [b copyFromTexture:src toTexture:(__bridge id<MTLTexture>)real_copy];
     void *snap = rn_dbg_snap_target((__bridge void *)src);   // snap-now (rn_debug.m)
     if (snap) [b copyFromTexture:src toTexture:(__bridge id<MTLTexture>)snap];
+    extern void *rn_dbg_snap_copy(void *); extern void rn_dbg_snap_written_as(void *, const char *);
+    void *snap_gen = snap ? rn_dbg_snap_copy((__bridge void *)gen) : NULL;   // the generated frame before it: f<n>_gen.png
+    if (snap_gen) [b copyFromTexture:gen toTexture:(__bridge id<MTLTexture>)snap_gen];
     extern void rn_dbg_stage_copy(void *), rn_dbg_stage_written(void);   // RT_RN_STAGES (rn_debug.m)
     extern void rn_ind_frame_end(void *);                                // indirect count draws (rn_draw.m)
     rn_dbg_stage_copy((__bridge void *)b);
@@ -187,6 +190,7 @@ static bool present_threaded(CAMetalLayer *layer, id<MTLTexture> src) {
     rn_cb_commit(cb);
     rn_fg_show((__bridge void *)layer, fg_frame);
     if (snap) rn_dbg_snap_written(snap);
+    if (snap_gen) rn_dbg_snap_written_as(snap_gen, "_gen");
     rn_dbg_stage_written();
     return true;
 }

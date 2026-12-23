@@ -35,10 +35,13 @@ static uint64_t written, copied;
 static id<MTLDevice> device(void) { return RN_OBJ(id<MTLDevice>, rn_gpu.mtl); }
 
 // ---- what reaches the screen, logged every 5 seconds ----
+static _Atomic uint32_t counted;      // frames that reached it (rn_fg_fps)
+static _Atomic uint64_t counted_at;   // when the last frame was shown with frame generation on (rn_now)
 static pthread_mutex_t shown_mu = PTHREAD_MUTEX_INITIALIZER;
 static struct { uint32_t n[2]; double up[2]; uint32_t nup[2]; double last; int last_kind; } shown;
 static void on_screen(double at, int kind) {
     if (at <= 0) return;   // never shown
+    atomic_fetch_add(&counted, 1);
     pthread_mutex_lock(&shown_mu);
     shown.n[kind]++;
     double up = at - shown.last;
@@ -50,8 +53,20 @@ static void on_screen(double at, int kind) {
     shown.last_kind = kind;
     pthread_mutex_unlock(&shown_mu);
 }
+// The game's FPS counter (com_showFPS) counts its own frames. With frame generation: those that reached the screen, as
+// a rate over the last half second or more; without it, the game's own number.
+uint32_t rn_fg_fps(uint32_t game_fps) {
+    static uint32_t fps, from; static uint64_t since;
+    uint64_t now = rn_now();
+    if (now - atomic_load(&counted_at) > 500000000ull) { since = 0; return game_fps; }
+    uint32_t n = atomic_load(&counted);
+    if (!since) { since = now; from = n; fps = 0; }
+    else if (now - since >= 500000000ull) { fps = (uint32_t)((n - from) * 1e9 / (now - since) + 0.5); since = now; from = n; }
+    return fps ? fps : game_fps;
+}
 void rn_fg_count(void *drawable, bool generated, double frame_seconds) {
     int kind = generated ? 0 : 1;
+    atomic_store(&counted_at, rn_now());
     [(__bridge id<MTLDrawable>)drawable addPresentedHandler:^(id<MTLDrawable> d) { on_screen(d.presentedTime, kind); }];
     static double since;
     double now = CFAbsoluteTimeGetCurrent();
