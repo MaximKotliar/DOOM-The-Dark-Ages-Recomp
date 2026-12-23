@@ -467,6 +467,21 @@ def fence_read_write(msl):
         if re.match(r'^[{}]$', line): read = set()   # (a new function)
     return '\n'.join(out)
 
+# The hair rasterizer (strandsrasterizesegments) draws the segments of a list that strandssortsegments fills by atomic
+# counters. Slots of that list can hold no segment (whatever the memory held before: floats, seen as indices of 1 to 2
+# billion), and the shader reads its index buffer through them. A Windows driver bounds the read to the buffer; here
+# it goes gigabytes past it and can fault the GPU. An index past the model's segment count, which the sort itself
+# never stores, becomes 0. Matched by shape, not by name: the ids are SPIRV-Cross's.
+STRANDS_RASTER = 'd70daa3528a44a42'
+def guard_strands(msl):
+    m = re.search(r'^( *)(_\d+) = \(\*spvDescriptorSet0\.m_\d+\)\._m0\[_rn_ix\(gl_GlobalInvocationID\.x \+ (_\d+)\._m3\)\];\n', msl, re.M)
+    if not m: return msl, 0
+    ind, seg, model = m.groups()
+    msl = msl[:m.end()] + '%sif (%s >= %s._m1) %s = 0u;\n' % (ind, seg, model, seg) + msl[m.end():]
+    # and where the bucketed copy is read back from threadgroup memory
+    return re.subn(r'^( *)(_\d+) = (_\d+)\[gl_LocalInvocationID\.x\];\n',
+                   lambda k: k.group(0) + '%sif (%s >= %s._m1) %s = 0u;\n' % (k.group(1), k.group(2), model, k.group(2)), msl, count=1, flags=re.M)
+
 def convert(path):
     h = os.path.basename(path)[:-4]
     refl = json.loads(subprocess.run([xc, path, '--reflect'], capture_output=True, text=True, check=True).stdout)
@@ -530,6 +545,9 @@ def convert(path):
     msl = guard_loops(msl)
     msl = guard_index(msl)
     msl = fence_read_write(msl)
+    if h == STRANDS_RASTER:
+        msl, n = guard_strands(msl)
+        if not n: return h, None, 'strands: the segment list reads were not found'
     # A vertex at w = -inf is how a shader kills its triangles (watergbuffer: grid cells without water). Apple's
     # clipper doesn't drop those triangles; it clips them into slivers that reach the near plane (the cyan water haze
     # in the e1m1 intro). An all-NaN position makes the GPU cull every primitive that touches the vertex.
