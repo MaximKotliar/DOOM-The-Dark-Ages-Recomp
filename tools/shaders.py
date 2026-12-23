@@ -482,6 +482,26 @@ def guard_strands(msl):
     return re.subn(r'^( *)(_\d+) = (_\d+)\[gl_LocalInvocationID\.x\];\n',
                    lambda k: k.group(0) + '%sif (%s >= %s._m1) %s = 0u;\n' % (k.group(1), k.group(2), model, k.group(2)), msl, count=1, flags=re.M)
 
+# The engine's texture set (made at 140b5bf90) holds three lists one after the other: 65,536 2D textures (binding 0),
+# 2,048 cubes (binding 1) and 64 3D textures (binding 2). The renderer writes them to the GPU in that order, but
+# SPIRV-Cross counts a list without a length as empty and starts the next one at the same id ("Overlapping binding"): a
+# shader with both read 2D textures as the 3D ones. The lighting shaders take the density of a character's hair from the
+# 3D list, for its shadow on the skin: faces inside the hair's box were black. The later list starts where it really is.
+LIST_START = {0: 0, 1: 65536, 2: 65536 + 2048}
+def place_lists(msl, refl):
+    where = {re.search(r'(\d+)$', v['name']).group(1): (v['set'], v['binding']) for v in refl.get('separate_images', []) if re.search(r'\d+$', v['name'])}
+    for st in re.finditer(r'struct spvDescriptorSetBuffer(\d+)\n\{\n(.*?)\n\};', msl, re.S):
+        for o in re.finditer(r'// Overlapping binding: .*\bm_(\d+) \[\[id\((\d+)\)\]\]\[1\] /\* unsized array hack \*/', st.group(2)):
+            late, at = o.group(1), o.group(2)
+            kept = re.search(r'^\s*spvDescriptor<.*\bm_(\d+) \[\[id\(%s\)\]\]\[1\] /\* unsized array hack \*/' % at, st.group(2), re.M)
+            if not kept or late not in where or kept.group(1) not in where: return msl, 'lists: an overlap that is not two texture lists'
+            a, b = where[kept.group(1)][1], where[late][1]
+            if a not in LIST_START or b not in LIST_START or b <= a: return msl, 'lists: bindings %d and %d overlap' % (a, b)
+            msl, n = re.subn(r'(\b_%s \{reinterpret_cast<const device spvDescriptor<[^;]*?>\*>\(&spvDescriptorSet%s\.m_%s\))\}' % (late, st.group(1), kept.group(1)),
+                             r'\g<1> + %d}' % (LIST_START[b] - LIST_START[a]), msl)
+            if not n: return msl, 'lists: the use of m_%s was not found' % late
+    return msl, None
+
 def convert(path):
     h = os.path.basename(path)[:-4]
     refl = json.loads(subprocess.run([xc, path, '--reflect'], capture_output=True, text=True, check=True).stdout)
@@ -545,6 +565,8 @@ def convert(path):
     msl = guard_loops(msl)
     msl = guard_index(msl)
     msl = fence_read_write(msl)
+    msl, list_err = place_lists(msl, refl)
+    if list_err: return h, None, list_err
     if h == STRANDS_RASTER:
         msl, n = guard_strands(msl)
         if not n: return h, None, 'strands: the segment list reads were not found'
